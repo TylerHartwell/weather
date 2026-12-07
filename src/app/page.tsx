@@ -61,12 +61,13 @@ export default function WeatherDashboard() {
         setLocation("Current location")
         setIsLocating(false)
       },
-      () => {
+      positionError => {
+        console.warn(`Geolocation failed (code ${positionError.code}): ${positionError.message}`)
         setCoordinates(null)
         setLocation(previousLocation => (previousLocation && previousLocation !== "Current location" ? previousLocation : "San Diego"))
         setIsLocating(false)
       },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
+      { enableHighAccuracy: false, timeout: 20_000, maximumAge: 300_000 }
     )
   }, [])
 
@@ -162,7 +163,7 @@ export default function WeatherDashboard() {
     : displayWeatherData.current
 
   if (!isLoading && !weatherData) {
-    return <ErrorState message="No weather data available" onRetry={handleFetchWeather} />
+    return <ErrorState message={error?.message ?? "No weather data available"} onRetry={handleFetchWeather} />
   }
 
   return (

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import type { PrecipitationUnit, TemperatureUnit, WeatherData, WindSpeedUnit } from "@/types/weather"
 import { type Coordinates, fetchWeatherData } from "@/services/weather-api"
 
@@ -17,17 +17,22 @@ export function useWeatherData() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
 
+  const latestRequestId = useRef(0)
+
   const resetWeatherData = useCallback(async ({ location, windSpeedUnit, temperatureUnit, precipitationUnit, coordinates }: FetchWeatherParams) => {
+    const requestId = ++latestRequestId.current
     setIsLoading(true)
     setError(null)
 
     try {
       const data = await fetchWeatherData(location, windSpeedUnit, temperatureUnit, precipitationUnit, coordinates)
+      if (requestId !== latestRequestId.current) return
       setWeatherData(data)
     } catch (err) {
+      if (requestId !== latestRequestId.current) return
       setError(err instanceof Error ? err : new Error("An unknown error occurred"))
     } finally {
-      setIsLoading(false)
+      if (requestId === latestRequestId.current) setIsLoading(false)
     }
   }, [])
 
